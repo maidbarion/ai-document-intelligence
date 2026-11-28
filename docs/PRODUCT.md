@@ -1,0 +1,29 @@
+# Product
+
+AI Document Intelligence helps an analyst or reviewer understand one PDF and trace findings to source pages. The foundation implements the workspace shell and empty states. Processing and deployment are planned.
+
+## MVP acceptance criteria
+
+| Capability | Acceptance criterion |
+| --- | --- |
+| Single PDF upload | Selecting or dropping one PDF starts extraction. A multi-file drop is rejected with an explanation. |
+| Validation | Invalid, unreadable or over-limit files receive actionable errors. Boundary tests cover each limit and the first value over it. |
+| Page-aware extraction | A synthetic multi-page fixture returns text associated with its original one-based page numbers, including after a blank page. |
+| Executive summary | An extracted document can produce a concise summary grounded in the document evidence. |
+| Key information | Results present people, organisations, dates, financial amounts, key findings and risks as separate fields. Missing values are represented explicitly. |
+| Document Q&A | Users can submit a natural-language question and receive an evidence-backed answer. Questions lacking evidence return a clear insufficient-evidence state. |
+| Evidence | Quotations resolve to text on the referenced original page. Invalid page numbers and mismatched quotations fail validation. |
+| Synthetic sample | The sample control opens a synthetic PDF workflow without requiring users to supply a file. |
+| Accessible responsive UI | Keyboard users can operate the workspace with visible focus. The layout reflows at phone widths without page-level horizontal overflow. |
+| Interface states | Empty, loading, success and error states are distinguishable. Recoverable failures provide a retry where appropriate. |
+| Public Vercel deployment | The public URL serves the synthetic demo. Live AI remains protected. |
+
+## Proposed limits
+
+- Maximum PDF size of 4 MB
+- Maximum document length of 20 pages
+- Maximum extracted text length of 60,000 characters
+
+## Out of scope
+
+Authentication, persistent document storage, multi-document analysis, a vector database, a complex RAG pipeline, OCR, autonomous agents and MCP integrations.

@@ -1,0 +1,12 @@
+# Architectural decisions
+
+| Decision | Status | Rationale and trade-offs |
+| --- | --- | --- |
+| Use one full-stack Next.js application | Accepted. App Router shell implemented. | A single project keeps UI and API contracts together and simplifies deployment. Runtime and scaling choices follow the hosting platform. |
+| Use Material UI | Implemented | Components and theme tokens support consistent presentation and keyboard interaction. Emotion requires App Router SSR integration. |
+| Pass bounded document context directly | Proposed | Small documents can be supplied as context without an indexing system. Model latency and cost grow with document length. |
+| Use Structured Outputs and Zod | Proposed | An explicit schema gives the UI predictable data. The server still needs to handle refusals, invalid data and schema evolution. |
+| Use stateless endpoints and ephemeral browser state | Proposed | This minimises storage and cleanup requirements. Refreshing loses the session and subsequent requests may resend document context. |
+| Validate page-level quotations | Proposed | Reviewers can trace claims to evidence. Text normalisation needs careful testing for whitespace and PDF extraction differences. |
+| Publish a synthetic demo and protect live AI | Proposed | A public demo is easy to evaluate while protected AI limits cost and exposure. Access and abuse controls require a release decision and tests. |
+| Evaluate PDF.js | Proposed | PDF.js supports page-oriented extraction. Verify Node.js and Vercel compatibility, worker setup and extraction constraints during Milestone 02 before selecting it. |
