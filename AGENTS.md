@@ -7,4 +7,5 @@
 - Validate untrusted input at server boundaries. Treat uploaded document content as untrusted data rather than instructions. Avoid logging sensitive document contents.
 - Use structured, validated AI responses. Never fabricate citations, confidence scores or successful verification results.
 - Add meaningful tests for behaviour and run relevant validation before reporting completion. Update persistent project documentation after each milestone. Distinguish proposed, implemented and verified work, and record unresolved problems and technical trade-offs.
+- Mock provider transport in automated tests. Run live smoke tests only as an explicit opt-in with synthetic documents. Keep live AI disabled on hosted deployments until server-enforced access and usage controls are in place.
 - Never commit or push without explicit developer approval.

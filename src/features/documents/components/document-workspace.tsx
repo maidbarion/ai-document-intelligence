@@ -22,10 +22,10 @@ export function DocumentWorkspace() {
         <Box sx={{ mb: 3 }}>
           <Typography component="h1" variant="h1" gutterBottom>Document analysis</Typography>
           <Typography color="text.secondary">
-            Upload a PDF or try the sample to inspect extracted text page by page.
+            Upload a PDF or try the sample to inspect source text, generate an analysis or ask a question.
           </Typography>
         </Box>
-        <WorkspaceViews activeView={activeView} onViewChange={setActiveView} state={state} onSelectPage={selectPage} />
+        <WorkspaceViews key={state.status === 'success' ? state.document.id : 'no-document'} activeView={activeView} onViewChange={setActiveView} state={state} onSelectPage={selectPage} />
       </Grid>
     </Grid>
   );

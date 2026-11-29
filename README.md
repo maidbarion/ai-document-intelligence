@@ -8,11 +8,11 @@ Milestone 02 adds PDF upload and drag-and-drop, server-side validation, and page
 
 Choose a text-based PDF up to 4 MiB, 20 pages and 60,000 extracted characters, or select **Try sample document** to process the three-page synthetic Northstar Financial Services FY2025 summary through the same API.
 
-Executive summaries, structured key information, evidence-linked Q&A and public Vercel deployment are planned.
+Milestone 03 adds live executive summaries, structured financial facts and document-grounded Q&A. The application checks that each quote occurs on the cited page. Review the source page when relying on a generated interpretation. A public Vercel release remains planned.
 
 ## Technology
 
-Next.js App Router, React, strict TypeScript, Material UI with Emotion, Zod, pdf-parse, ESLint and Vitest.
+Next.js App Router, React, strict TypeScript, Material UI with Emotion, Zod, pdf-parse, the official OpenAI SDK, ESLint and Vitest.
 
 ## Local development
 
@@ -33,6 +33,22 @@ Open [localhost:3000](http://localhost:3000).
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Check TypeScript without emitting JavaScript |
 | `npm run test` | Run Vitest once |
+
+## Local live AI setup
+
+Copy the missing settings from `.env.example` into your ignored `.env.local`. Set `OPENAI_API_KEY` to a key for an OpenAI project with billing and model access. `OPENAI_MODEL` defaults to `gpt-6-luna`. `OPENAI_MAX_CONTEXT_CHARACTERS` defaults to 40,000 and accepts an integer from 1 to 60,000. Restart `npm run dev` after changes. The production build disables live AI pending deployment controls.
+
+### Optional live smoke test
+
+This procedure makes billable API requests. The ordinary test suite uses mocked transport and requires no key.
+
+1. Start the development server locally with the AI configuration above.
+2. Choose **Try sample document**, then **Analyze document**. Check the overview, risk evidence and FY2025 revenue in **Key information**.
+3. In **Ask document**, ask “What was the reported revenue?” Follow a citation to page 1 and compare the quote with the source text.
+4. Ask “Who audited the report?” Check for the insufficient-evidence message. Replace or remove the sample and confirm the prior results disappear.
+5. If AI is unavailable, check the server setup, project billing and model access. The source text should remain usable.
+
+AI requests send extracted text and questions to OpenAI. Raw PDFs are processed locally by the application server. Use synthetic material for the smoke test. Token counts reflect provider usage and do not estimate charges.
 
 ## Project documentation
 

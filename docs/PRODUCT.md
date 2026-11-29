@@ -1,6 +1,6 @@
 # Product
 
-AI Document Intelligence helps an analyst or reviewer understand one PDF and trace findings to source pages. The application implements single-PDF processing and page-by-page source inspection. AI features and public deployment are planned.
+AI Document Intelligence helps an analyst or reviewer understand one PDF and trace findings to source pages. The application implements single-PDF processing and page-by-page source inspection. Local live AI adds executive summaries, structured financial facts and document-grounded questions. Public deployment remains planned.
 
 ## MVP acceptance criteria
 
@@ -10,7 +10,7 @@ AI Document Intelligence helps an analyst or reviewer understand one PDF and tra
 | Validation | Invalid, unreadable or over-limit files receive actionable errors. Boundary tests cover each limit and the first value over it. |
 | Page-aware extraction | A synthetic multi-page fixture returns text associated with its original one-based page numbers, including after a blank page. |
 | Executive summary | An extracted document can produce a concise summary grounded in the document evidence. |
-| Key information | Results present people, organisations, dates, financial amounts, key findings and risks as separate fields. Missing values are represented explicitly. |
+| Key information | Results show the reporting entity, periods and financial metrics when supported. Values preserve source wording and unknown units are empty. Findings and risks appear in the summary. |
 | Document Q&A | Users can submit a natural-language question and receive an evidence-backed answer. Questions lacking evidence return a clear insufficient-evidence state. |
 | Evidence | Quotations resolve to text on the referenced original page. Invalid page numbers and mismatched quotations fail validation. |
 | Synthetic sample | The sample control sends the synthetic Northstar PDF through the upload endpoint and opens its extracted source pages. |
@@ -23,6 +23,8 @@ AI Document Intelligence helps an analyst or reviewer understand one PDF and tra
 - Maximum PDF size of 4 MiB (4,194,304 bytes)
 - Maximum document length of 20 pages
 - Maximum extracted text length of 60,000 characters
+- AI context default of 40,000 extracted characters, configurable up to the document maximum
+- Maximum question length of 500 characters
 
 ## Out of scope
 

@@ -39,20 +39,30 @@ Vercel documents a default 4.5 MB request and response limit, including multipar
 
 The handler uses no upload storage and returns the source text with `Cache-Control: no-store`. It does not log document contents. The parser receives no document URL, ignores hyperlinks for extraction and disables worker fetch and JS evaluation. Document bytes and extracted text are untrusted. Some layouts, scanned files and embedded fonts yield incomplete or unusable text.
 
-## Planned AI architecture
+## Implemented AI pipeline
+
+The browser keeps one AI session per processed document. Changing the document unmounts the session, aborts in-flight browser requests and clears results. Tabs share the summary, facts, question and answer state. Citation buttons open the cited source page. One in-flight AI request is allowed per workspace.
 
 ```mermaid
 flowchart LR
-  Source[Processed document in browser] --> Analyse[Generate structured analysis]
-  Analyse --> Evidence[Validate citations against source pages]
-  Evidence --> Render[Render results]
-  Source --> Ask[Answer document-grounded questions]
-  Ask --> Evidence
+  Source[Extracted pages in browser] --> Validate[Validate document and request limits]
+  Validate --> OpenAI[OpenAI Responses API]
+  OpenAI --> Match[Validate structured output and match quotations]
+  Match --> Results[Summary, facts or answer with source links]
 ```
 
-| Proposed endpoint | Responsibility |
+| Node.js endpoint | Request and result |
 | --- | --- |
-| `POST /api/analyze` | Validate source data, generate structured analysis and verify citations. |
-| `POST /api/ask` | Validate the question and source data, then return an evidence-backed answer or insufficient-evidence state. |
+| `GET /api/analyze` | Returns local configuration availability and context limit. Makes no provider request. |
+| `POST /api/analyze` | Accepts `{ document }` and returns the cited summary and financial facts in one response. |
+| `POST /api/ask` | Accepts `{ document, question }` and returns an answer with citations or an explicit insufficient-evidence result. |
 
-A server-only service will use the OpenAI Responses API and Structured Outputs, validate results with Zod and match each quoted passage to its cited page using a defined normalisation rule. Treat document contents as data rather than instructions. Explain transmission of document text to the AI provider before live use and protect live AI with access and cost controls.
+Both POST responses use shared Zod schemas and return either `{ success: true, result, usage }` or `{ success: false, error: { code, message, retryable } }`. Usage holds provider input and output token counts when available. Responses are marked `no-store`.
+
+The server validates the existing 20-page and 60,000-character document contract, 500-character questions and a 400 KiB JSON body cap. The configurable AI context cap defaults to 40,000 extracted characters. Requests exceeding either AI cap get HTTP 413 without sending a partial document. The SDK uses a 30-second timeout, zero automatic retries, and output caps of 4,000 tokens for analysis and 1,800 for Q&A. HTTP errors include 400 for invalid input, 422 for refusal, 429 for a provider rate limit, 500 for unexpected app errors, 502 for failed, incomplete or unverifiable provider output, 503 for unavailable deployment or provider configuration and 504 for timeouts.
+
+The server-only OpenAI SDK defaults to `gpt-6-luna` and uses `responses.parse` with Zod Structured Outputs. Each request puts page-labelled JSON and the optional question in the input, separate from the instructions. Provider truncation is disabled. Evidence matching compares a case-sensitive quote to the exact cited page after collapsing whitespace. It rejects mismatched or missing quotations. A matching quote confirms that the passage is present. Reviewers still need to verify the interpretation, figures and any calculations. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses) · [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
+
+PDF files stay with the processing server. Live AI sends extracted page text and questions to OpenAI with `store: false`. Provider processing and applicable retention or abuse-monitoring policies still apply. The app keeps results in memory and logs only operation names and safe error codes for server diagnostics. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+
+Production builds and Vercel runtimes block provider access. Before enabling public live AI, implement and verify server-enforced access control, abuse protection, per-caller and global usage limits, project spend controls and safe operational monitoring. Request size limits and disabled browser buttons do not provide rate limiting.

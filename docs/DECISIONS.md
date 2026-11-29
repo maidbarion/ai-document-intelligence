@@ -4,9 +4,11 @@
 | --- | --- | --- |
 | Use one full-stack Next.js application | Accepted. App Router shell implemented. | A single project keeps UI and API contracts together and simplifies deployment. Runtime and scaling choices follow the hosting platform. |
 | Use Material UI | Implemented | Components and theme tokens support consistent presentation and keyboard interaction. Emotion requires App Router SSR integration. |
-| Pass bounded document context directly | Proposed | Small documents can be supplied as context without an indexing system. Model latency and cost grow with document length. |
-| Use Structured Outputs and Zod | Proposed | An explicit schema gives the UI predictable data. The server still needs to handle refusals, invalid data and schema evolution. |
-| Use stateless endpoints and ephemeral browser state | Implemented for PDF processing | This minimises storage and cleanup requirements. Refreshing loses the session and subsequent requests may resend document context. |
-| Validate page-level quotations | Proposed | Reviewers can trace claims to evidence. Text normalisation needs careful testing for whitespace and PDF extraction differences. |
-| Publish a synthetic demo and protect live AI | Proposed | A public demo is easy to evaluate while protected AI limits cost and exposure. Access and abuse controls require a release decision and tests. |
+| Pass bounded document context directly | Implemented | Small documents can be supplied as context without an indexing system. Model latency and cost grow with document length. |
+| Use Structured Outputs and Zod | Implemented | An explicit schema gives the UI predictable data. The server still needs to handle refusals, invalid data and schema evolution. |
+| Use stateless endpoints and ephemeral browser state | Implemented for PDF processing and AI | This minimises storage and cleanup requirements. Refreshing loses the session and subsequent requests may resend document context. |
+| Validate page-level quotations | Implemented | Reviewers can trace claims to evidence. Text normalisation needs careful testing for whitespace and PDF extraction differences. |
+| Publish a synthetic demo and protect live AI | Public demo planned. Live AI blocked in production and on Vercel. | A public demo is easy to evaluate while protected AI limits cost and exposure. Access and abuse controls require a release decision and tests. |
 | Use pdf-parse v2 backed by PDF.js | Implemented locally with pdf-parse 2.4.5 | The published worker and CanvasFactory support Node.js and Next.js. Native canvas and worker assets require deployment verification. The parser preserves page boundaries, with text order and spacing dependent on the original PDF. |
+| Use GPT-6 Luna by default | Implemented, configurable | Supports Responses and Structured Outputs. The default prioritises latency and throughput. Account access and output quality require an optional local live smoke test. |
+| Generate summary and facts together | Implemented | One request sends document context once and returns one usage record. An invalid citation rejects the entire result. |
