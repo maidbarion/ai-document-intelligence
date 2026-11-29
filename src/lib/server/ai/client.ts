@@ -13,7 +13,8 @@ export const AI_LIMITS = {
 } as const;
 
 export function getAiConfig() {
-  if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1' || process.env.VERCEL_ENV) throw new AiError('AI_DISABLED');
+  const requiresOptIn = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+  if (requiresOptIn && process.env.ENABLE_LIVE_AI !== 'true') throw new AiError('AI_DISABLED');
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new AiError('AI_NOT_CONFIGURED');
 

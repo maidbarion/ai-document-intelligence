@@ -83,3 +83,9 @@ Implemented streamed multipart byte enforcement, no-store error responses, stric
 | Browser chunk and Git checks | No provider endpoint or prompt markers in browser chunks. Git ignores `.env.local`. The limited tracked-file and history audit is recorded in [SECURITY.md](SECURITY.md). |
 
 No live credentials or OpenAI calls were used. Browser verification of production hydration and hosted WAF enforcement remains outstanding. Milestone 04B can address preview deployment, dashboard WAF configuration, provider spend controls and server-enforced protection before enabling hosted AI. [Security and WAF checklist](SECURITY.md)
+
+## Milestone 04B hosted AI opt-in
+
+Hosted AI defaults off and can be enabled at server request time with `ENABLE_LIVE_AI=true`. Ordinary local development continues to use the existing configuration. The opt-in does not provide access control or rate limiting. See [deployment setup](DEPLOYMENT.md).
+
+Lint, typecheck, 49 tests and the production build passed in an isolated copy. A local HTTP smoke test confirmed that the same build reported AI unavailable with the flag off and available with the flag on, using a synthetic key and no provider calls. The existing Vercel deployment was reported by the developer. Deploying this revision, checking access controls and WAF, and verifying live AI on Vercel remain outstanding.

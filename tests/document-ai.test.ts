@@ -12,6 +12,7 @@ const safeDiagnostic = vi.spyOn(console, 'warn').mockImplementation(() => {});
 beforeEach(() => {
   vi.stubEnv('VERCEL', '');
   vi.stubEnv('VERCEL_ENV', '');
+  vi.stubEnv('ENABLE_LIVE_AI', undefined);
   vi.stubEnv('OPENAI_API_KEY', 'synthetic-key-for-tests');
   vi.stubEnv('OPENAI_MODEL', '');
   vi.stubEnv('OPENAI_MAX_CONTEXT_CHARACTERS', '');
@@ -166,6 +167,31 @@ describe('AI routes with the official SDK and mocked transport', () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     await expectFailure(await analyze(submit({ document })), 503, 'AI_DISABLED');
     expect(provider).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 'false', '1', 'TRUE'])('keeps production off with opt-in %s', async (flag) => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ENABLE_LIVE_AI', flag);
+    expect(await GET().json()).toMatchObject({ available: false });
+    await expectFailure(await analyze(submit({ document })), 503, 'AI_DISABLED');
+    await expectFailure(await ask(submit({ document, question: 'What was revenue?' })), 503, 'AI_DISABLED');
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('allows hosted AI after explicit opt-in and still requires configuration', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL', '1');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('ENABLE_LIVE_AI', 'true');
+    vi.stubEnv('OPENAI_API_KEY', undefined);
+    await expectFailure(await analyze(submit({ document })), 503, 'AI_NOT_CONFIGURED');
+    expect(provider).not.toHaveBeenCalled();
+
+    vi.stubEnv('OPENAI_API_KEY', 'synthetic-key-for-tests');
+    expect(await GET().json()).toEqual({ available: true, maxCharacters: 40_000 });
+    reply(analysis);
+    expect((await analyze(submit({ document }))).status).toBe(200);
+    expect(provider).toHaveBeenCalledTimes(1);
   });
 
   it.each([

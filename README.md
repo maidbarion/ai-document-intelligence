@@ -36,7 +36,7 @@ Open [localhost:3000](http://localhost:3000).
 
 ## Local live AI setup
 
-Copy the missing settings from `.env.example` into your ignored `.env.local`. Set `OPENAI_API_KEY` to a key for an OpenAI project with billing and model access. `OPENAI_MODEL` defaults to `gpt-6-luna`. `OPENAI_MAX_CONTEXT_CHARACTERS` defaults to 40,000 and accepts an integer from 1 to 60,000. Restart `npm run dev` after changes. The production build disables live AI pending deployment controls.
+Copy the missing settings from `.env.example` into your ignored `.env.local`. Set `OPENAI_API_KEY` to a key for an OpenAI project with billing and model access. `OPENAI_MODEL` defaults to `gpt-6-luna`. `OPENAI_MAX_CONTEXT_CHARACTERS` defaults to 40,000 and accepts an integer from 1 to 60,000. Restart `npm run dev` after changes. Hosted live AI is off by default. See the [protected Vercel setup](docs/DEPLOYMENT.md) to enable it.
 
 ### Optional live smoke test
 
