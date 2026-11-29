@@ -62,6 +62,12 @@ describe('live AI workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open source page 2' }));
     expect(await screen.findByText('Page 2 of 2')).toBeTruthy();
     expect(screen.getByText(/Liquidity risk/)).toBeTruthy();
+    expect(window.document.activeElement).toBe(screen.getByRole('tabpanel', { name: 'Source text' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Go to page' }), { target: { value: '1' } });
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to result' }));
+    expect(window.document.activeElement).toBe(screen.getByRole('tab', { name: 'Overview' }));
+    expect(screen.getByText('Northstar reports on FY2025.')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Key information' }));
     expect(screen.getByText('FY2025 revenue')).toBeTruthy();
   });
@@ -105,6 +111,7 @@ describe('live AI workspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove document' }));
     expect(signal?.aborted).toBe(true);
+    expect(window.document.activeElement).toBe(screen.getByRole('button', { name: 'Upload PDF' }));
     await loadSample();
     await act(async () => { pending.resolve(analysisResponse()); await pending.promise; });
 

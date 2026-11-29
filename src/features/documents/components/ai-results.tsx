@@ -38,7 +38,7 @@ export function AiFeedback({ state, loadingLabel, onRetry, busy }: {
 }) {
   if (state.status === 'loading') {
     return (
-      <Stack role="status" direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <CircularProgress size={20} aria-hidden="true" />
         <Typography>{loadingLabel}</Typography>
       </Stack>
@@ -58,7 +58,7 @@ export function SummaryResult({ summary, onOpen }: { summary: Analysis['summary'
   const sections = [
     { title: 'Overview', claims: [summary.overview], empty: '' },
     { title: 'Key findings', claims: summary.keyPoints, empty: 'No additional findings were identified.' },
-    { title: 'Risks and caveats', claims: summary.risks, empty: 'No risks or caveats were identified in the source.' },
+    { title: 'Risks and caveats', claims: summary.risks, empty: 'The analysis did not identify a supported risk or caveat.' },
   ];
 
   return (
@@ -80,11 +80,13 @@ export function SummaryResult({ summary, onOpen }: { summary: Analysis['summary'
 }
 
 export function FinancialFacts({ facts, onOpen }: { facts: Analysis['facts']; onOpen: OpenCitation }) {
-  if (facts.length === 0) return <Typography color="text.secondary">No supported financial facts were identified.</Typography>;
+  if (facts.length === 0) return <Typography color="text.secondary">The analysis did not identify financial facts with matching source evidence.</Typography>;
   return (
-    <Stack component="dl" spacing={2} sx={{ m: 0 }}>
+    <Box component="dl" sx={{
+      m: 0, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
+    }}>
       {facts.map(({ label, value, unit, evidence }, index) => (
-        <Box key={index} sx={{ '&:not(:first-of-type)': { borderTop: 1, borderColor: 'divider', pt: 2 } }}>
+        <Box key={index} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, minWidth: 0 }}>
           <Typography component="dt" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{label}</Typography>
           <Stack component="dd" spacing={1} sx={{ m: 0 }}>
             <Typography sx={{ overflowWrap: 'anywhere' }}>
@@ -94,6 +96,6 @@ export function FinancialFacts({ facts, onOpen }: { facts: Analysis['facts']; on
           </Stack>
         </Box>
       ))}
-    </Stack>
+    </Box>
   );
 }

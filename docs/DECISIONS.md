@@ -14,3 +14,4 @@
 | Generate summary and facts together | Implemented | One request sends document context once and returns one usage record. An invalid citation rejects the entire result. |
 | Use Vercel WAF for deployment rate limiting | Configuration documented and pending | Edge rules can reject traffic before it reaches handlers. Per-region IP limits reduce bursts. Hosted live AI also requires server-enforced access and usage controls. |
 | Apply a baseline production CSP | Implemented | Scope covers framing, base URLs, plugins and form targets. Script and style restrictions need browser-tested Next.js and Emotion integration. |
+| Set a 60-second function duration on AI routes | Implemented | The platform budget leaves room for the 30-second provider deadline and application response handling. The PDF route retains the hosting default. Preview limits still need verification. |

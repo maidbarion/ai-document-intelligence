@@ -2,14 +2,15 @@
 
 import type { ReactNode } from "react";
 import CssBaseline from "@mui/material/CssBaseline";
+import { brandColors } from "./brand";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 
 const theme = createTheme({
   palette: {
     mode: "light",
-    primary: { main: "#152a48", contrastText: "#ffffff" },
-    secondary: { main: "#245bbc", light: "#edf4ff" },
-    background: { default: "#f4f6fa", paper: "#ffffff" },
+    primary: { main: brandColors.navy, contrastText: brandColors.white },
+    secondary: { main: brandColors.blue, light: brandColors.paleBlue },
+    background: { default: "#f4f6fa", paper: brandColors.white },
     text: { primary: "#172842", secondary: "#516178", disabled: "#5c6b80" },
     divider: "#dbe2ed",
   },
@@ -31,6 +32,9 @@ const theme = createTheme({
           "&.Mui-focusVisible": {
             outline: `2px solid ${theme.palette.secondary.main}`,
             outlineOffset: -3,
+          },
+          "&.MuiButton-contained.Mui-focusVisible": {
+            outlineColor: theme.palette.primary.contrastText,
           },
         }),
       },

@@ -17,7 +17,7 @@ export function AnalysisPanel({ ai, onOpen, facts }: Props & { facts: boolean })
       {analysis.status === 'success' && (
         <>
           <Typography variant="body2" color="text.secondary">
-            Quotes were matched to source pages. Review the pages to confirm how the AI interpreted them.
+            Open a cited page to check the matching passage and review the AI interpretation.
           </Typography>
           {facts ? <FinancialFacts facts={analysis.result.facts} onOpen={onOpen} />
             : <SummaryResult summary={analysis.result.summary} onOpen={onOpen} />}
@@ -51,12 +51,12 @@ export function QuestionPanel({ ai, onOpen }: Props) {
       <AiFeedback state={answer} loadingLabel="Reading the document for an answer…"
         onRetry={() => void ai.ask(submittedQuestion)} busy={ai.busy} />
       {answer.status === 'success' && (
-        <Stack spacing={1.5} aria-live="polite">
-          <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <Stack component="section" aria-labelledby="question-result-heading" spacing={1.5} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+          <Typography id="question-result-heading" component="h3" variant="subtitle1" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
             {submittedQuestion}
           </Typography>
           {answer.result.outcome === 'insufficient_evidence' ? (
-            <Alert severity="info">The document does not contain sufficient information to answer this question.</Alert>
+            <Alert severity="info">The document does not contain sufficient information to answer this question. Try a more specific question about the source text.</Alert>
           ) : (
             <>
               <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{answer.result.answer}</Typography>

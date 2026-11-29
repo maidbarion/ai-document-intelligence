@@ -29,3 +29,6 @@ AI Document Intelligence helps an analyst or reviewer understand one PDF and tra
 ## Out of scope
 
 Authentication, persistent document storage, multi-document analysis, a vector database, a complex RAG pipeline, OCR, autonomous agents and MCP integrations.
+## Portfolio workspace
+
+The workspace introduces document extraction, structured financial analysis and grounded Q&A together. The fictional Northstar report provides a complete sample without a customer PDF. Visitors can inspect source pages directly, follow a citation and return to the associated result tab. Unsupported answers explain the evidence gap. The interface identifies what stays in tab memory, when extracted text is sent to OpenAI, and the need to review AI interpretations before relying on them.

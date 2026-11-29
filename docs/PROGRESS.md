@@ -1,6 +1,6 @@
 # Project progress
 
-Current milestone **04A Production hardening**
+Current milestone **04C UI/UX portfolio polish**
 
 | Milestone | Status |
 | --- | --- |
@@ -8,7 +8,8 @@ Current milestone **04A Production hardening**
 | 02 Document processing | Complete and locally verified. Browser acceptance and Vercel preview checks outstanding. |
 | 03 Live AI integration | Implemented and verified with mocked provider transport. Optional live verification outstanding. |
 | 04A Production hardening | Implemented and locally verified. |
-| 04B Deployment | Planned. Dashboard and hosted controls are outstanding. |
+| 04B Vercel deployment readiness | Code and local verification complete. Dashboard configuration and hosted verification pending. |
+| 04C UI/UX portfolio polish | Implemented and locally verified. Assistive technology and hosted checks pending. |
 | 05 Quality and polish | Planned |
 | 06 Portfolio release | Planned |
 | 07 Interview preparation | Planned |
@@ -89,3 +90,27 @@ No live credentials or OpenAI calls were used. Browser verification of productio
 Hosted AI defaults off and can be enabled at server request time with `ENABLE_LIVE_AI=true`. Ordinary local development continues to use the existing configuration. The opt-in does not provide access control or rate limiting. See [deployment setup](DEPLOYMENT.md).
 
 Lint, typecheck, 49 tests and the production build passed in an isolated copy. A local HTTP smoke test confirmed that the same build reported AI unavailable with the flag off and available with the flag on, using a synthetic key and no provider calls. The existing Vercel deployment was reported by the developer. Deploying this revision, checking access controls and WAF, and verifying live AI on Vercel remain outstanding.
+
+## Milestone 04B deployment readiness verification
+
+The AI handlers now declare a 60-second function budget so the existing 30-second SDK timeout can return a safe error. PDF extraction retains the Node.js runtime, native worker setup and the project's function duration default. No dependencies or AI workflow changed.
+
+| Check | Result |
+| --- | --- |
+| Clean `npm ci` on Node.js 24.22.3 | Passed, with zero reported vulnerabilities and the existing ESLint 9 deprecation warning. |
+| `npm run lint` and `npm run typecheck` | Passed. |
+| `npm run test` | Passed, 49 tests in 4 files. OpenAI transport mocked. |
+| `npm run build` | Passed without an OpenAI key or local dotenv file. All three API routes are dynamic. The Next.js function manifest confirms both AI route durations. |
+| Windows route trace | PDF route 31.2 MiB including worker and native canvas binary. AI routes 2.2 MiB each. These are local uncompressed trace totals. |
+| Production HTTP smoke | The synthetic PDF returned three pages. Invalid multipart returned 400. The AI availability endpoint and both POSTs returned safe results across disabled, missing and invalid configurations. The availability probe also accepted a synthetic key. Every inspected API response used no-store. |
+| Client and repository checks | No provider or PDF parser markers in browser chunks. Git tracks only the example dotenv file and ignores the local one. |
+
+The Linux bindings are present in the lockfile. No local Linux distribution was available for runtime verification. Vercel packaging and execution, browser hydration, near-limit uploads, effective function limits, WAF rules, deployment protection and hosted live AI remain to be checked in Preview. No deployment or live provider request was made. [Deployment runbook](DEPLOYMENT.md)
+
+## Milestone 04C UI/UX portfolio polish
+
+The workspace explains the document workflow, highlights the synthetic sample, clarifies upload progress and data retention, and displays a financial-advice disclosure. Summary, financial facts and answers keep their source references. The source reader supports direct page selection and a return to the originating result tab. Mobile tabs wrap to remain visible. Metadata generates the browser icon and social preview from the theme palette. Server contracts and AI prompts were preserved.
+
+- Lint, typecheck, 49 tests and the production build passed. Updated UI tests cover citation focus, return navigation, direct page selection, removal focus and disclosure text.
+- Headless Edge against the local production build verified keyboard skip and tab navigation, real synthetic PDF extraction, source page changes, remove focus, no document overflow from 320 to 1,365 px, and both metadata image endpoints. Desktop and mobile captures were visually reviewed. No hydration warning was observed during the smoke check.
+- Manual checks remain for a screen reader, physical touch and drag-and-drop, zoom and forced colours, and the social preview on the hosted URL. The browser smoke used PDF processing with hosted AI off. AI workflows were exercised with mocked transport.

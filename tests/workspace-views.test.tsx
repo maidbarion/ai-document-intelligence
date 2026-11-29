@@ -22,6 +22,9 @@ describe('document workspace', () => {
     expect(html).toContain('accept=".pdf,application/pdf"');
     expect(html).toContain('Upload PDF');
     expect(html).toContain('Try sample document');
+    expect(html).toContain('Synthetic financial sample');
+    expect(html).toMatch(/may be inaccurate/);
+    expect(html).toMatch(/stay in this tab/);
     expect(html).toContain('No document selected');
   });
 
