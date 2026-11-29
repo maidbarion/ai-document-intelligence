@@ -1,4 +1,6 @@
-# Vercel deployment readiness
+# Vercel deployment
+
+The public demo is available. A read-only check on 29 November 2026 confirmed the workspace, synthetic PDF and configuration probe. The probe reports AI available. Verify protection of the POST routes before treating that as permission to expose live AI. Hosted upload, provider calls and dashboard protections remain unverified. [Public demo](https://ai-document-intelligence-one.vercel.app) · [Verification record](PROGRESS.md#hosted-observation-on-29-november-2026)
 
 ## Build and runtime
 

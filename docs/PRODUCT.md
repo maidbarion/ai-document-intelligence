@@ -1,6 +1,6 @@
 # Product
 
-AI Document Intelligence helps an analyst or reviewer understand one PDF and trace findings to source pages. The application implements single-PDF processing and page-by-page source inspection. Local live AI adds executive summaries, structured financial facts and document-grounded questions. Public deployment remains planned.
+AI Document Intelligence helps an analyst or reviewer understand one PDF and trace findings to source pages. The application implements single-PDF processing and page-by-page source inspection. When enabled, AI adds executive summaries, structured financial facts and document-grounded questions. A public Vercel demo is published. The [verification record](PROGRESS.md) distinguishes the confirmed public pages from hosted workflow and protection checks.
 
 ## MVP acceptance criteria
 

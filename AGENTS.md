@@ -8,5 +8,5 @@
 - Use structured, validated AI responses. Never fabricate citations, confidence scores or successful verification results.
 - Add meaningful tests for behaviour and run relevant validation before reporting completion. Update persistent project documentation after each milestone. Distinguish proposed, implemented and verified work, and record unresolved problems and technical trade-offs.
 - Mock provider transport in automated tests. Run live smoke tests only as an explicit opt-in with synthetic documents. Keep live AI disabled on hosted deployments until server-enforced access and usage controls are in place.
-- Keep document and AI responses non-cacheable, including errors. Document manual hosting controls separately from verified protections.
+- Keep document and AI responses non-cacheable, including errors. Document manual hosting controls separately from verified protections. Record the environment and scope of each hosted check before claiming production verification.
 - Never commit or push without explicit developer approval.

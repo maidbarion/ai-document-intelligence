@@ -1,59 +1,75 @@
 # AI Document Intelligence
 
-A portfolio workspace for reviewing PDFs with structured summaries, evidence and document-grounded questions. The intended audience includes financial services analysts, reviewers and engineering teams evaluating document intelligence workflows.
+Review a financial PDF from summary to source. Upload a text-based report or try the fictional Northstar sample, read the extracted pages, and use AI to generate structured financial facts or ask questions with page-linked evidence.
 
-## Current status
+[Live demo](https://ai-document-intelligence-one.vercel.app) · [GitHub repository](https://github.com/maidbarion/ai-document-intelligence)
 
-Milestone 02 adds PDF upload and drag-and-drop, server-side validation, and page-by-page source text. The workspace shows the filename, file size, page count and extracted character count. Use **Replace PDF** or **Remove document** to change the active file.
+## What you can do
 
-Choose a text-based PDF up to 4 MiB, 20 pages and 60,000 extracted characters, or select **Try sample document** to process the three-page synthetic Northstar Financial Services FY2025 summary through the same API.
+- Upload or drop a PDF up to **4 MiB, 20 pages and 60,000 extracted characters**. Inspect the text directly, even when AI is unavailable.
+- Open the three-page Northstar FY2025 synthetic report to explore the workflow without uploading your own file.
+- When AI is enabled, generate a cited summary and financial facts, or ask a question. Answers with insufficient evidence say so explicitly.
+- Follow a quotation to its source page and return to the result. Remove or replace the document to clear the workspace.
 
-Milestone 03 adds live executive summaries, structured financial facts and document-grounded Q&A. The application checks that each quote occurs on the cited page. Review the source page when relying on a generated interpretation. Milestone 04A hardens request limits, production response headers and AI cost controls. Hosted live AI and dashboard WAF configuration remain pending deployment work.
+### Source reader
 
-## Technology
+![Mobile source reader showing page three of the synthetic Northstar financial report](docs/screenshots/northstar-source-mobile.png)
 
-Next.js App Router, React, strict TypeScript, Material UI with Emotion, Zod, pdf-parse, the official OpenAI SDK, ESLint and Vitest.
+Captured from the local production build with the synthetic sample.
 
-## Local development
+## How it works
 
-Use Node.js 24 and npm. No credentials are required for document processing.
+```mermaid
+flowchart LR
+  PDF[PDF or synthetic sample] --> Extract[Next.js Node.js PDF route]
+  Extract --> Browser[Numbered pages in browser memory]
+  Browser --> AI[Next.js analysis and Q&A routes]
+  AI --> Provider[OpenAI Responses API]
+  Provider --> Check[Validate result and match page quotes]
+  Check --> Browser
+```
 
-```powershell
+**Stack** · Node.js 24, Next.js App Router 16.4.6, React 19.3, TypeScript 6.0, Material UI 9.6 and Emotion 11, Zod 4.6, pdf-parse 2.4.5 with PDF.js, and OpenAI SDK 7.65.0. Tests use Vitest 5.1 and Testing Library. Vercel hosts the public demo.
+
+## Run locally
+
+Use Node.js 24 and npm.
+
+```sh
+git clone https://github.com/maidbarion/ai-document-intelligence.git
+cd ai-document-intelligence
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000) and select **Try sample document**. PDF processing and the production build require no OpenAI key. To use AI locally, copy the variable names from [`.env.example`](.env.example) into your ignored `.env.local`, set the key, and restart the dev server.
 
-| Script | Purpose |
+| Variable | Purpose |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Build for production |
-| `npm run start` | Serve the production build |
-| `npm run lint` | Run ESLint |
-| `npm run typecheck` | Check TypeScript without emitting JavaScript |
-| `npm run test` | Run Vitest once |
+| `OPENAI_API_KEY` | Server-only credential required for live AI |
+| `OPENAI_MODEL` | Optional model override. Defaults to `gpt-6-luna`. |
+| `OPENAI_MAX_CONTEXT_CHARACTERS` | Optional context cap. Defaults to `40000`, with an accepted range of `1`–`60000`. |
+| `ENABLE_LIVE_AI` | Server-only opt-in for production or Vercel. Set exactly `true` after verifying hosted access and usage controls. |
 
-## Local live AI setup
+```sh
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
 
-Copy the missing settings from `.env.example` into your ignored `.env.local`. Set `OPENAI_API_KEY` to a key for an OpenAI project with billing and model access. `OPENAI_MODEL` defaults to `gpt-6-luna`. `OPENAI_MAX_CONTEXT_CHARACTERS` defaults to 40,000 and accepts an integer from 1 to 60,000. Restart `npm run dev` after changes. Hosted live AI is off by default. See the [protected Vercel setup](docs/DEPLOYMENT.md) to enable it.
+Tests use real synthetic PDF parsing and mocked OpenAI transport. Run `npm run start` after building to check the production bundle locally. Use the [deployment runbook](docs/DEPLOYMENT.md#preview-and-production-smoke-checks) for hosted and optional billable AI smoke tests.
 
-### Optional live smoke test
+## Security, trade-offs and limits
 
-This procedure makes billable API requests. The ordinary test suite uses mocked transport and requires no key.
+Raw PDFs go to the application server for extraction. AI actions send the extracted text and any question to OpenAI with `store: false`. The app has no accounts or durable document storage. The current document and results stay in browser tab memory and API responses use `Cache-Control: no-store`. Provider processing and applicable retention policies still apply.
 
-1. Start the development server locally with the AI configuration above.
-2. Choose **Try sample document**, then **Analyze document**. Check the overview, risk evidence and FY2025 revenue in **Key information**.
-3. In **Ask document**, ask “What was the reported revenue?” Follow a citation to page 1 and compare the quote with the source text.
-4. Ask “Who audited the report?” Check for the insufficient-evidence message. Replace or remove the sample and confirm the prior results disappear.
-5. If AI is unavailable, check the server setup, project billing and model access. The source text should remain usable.
+Each AI call sends the bounded document in full, which keeps original page numbering and avoids a retrieval index. The trade-off is repeated context cost and a rejection when the document exceeds the AI limit. A matched quotation confirms that the passage appears on the cited page. Verify interpretations and calculations before relying on them. AI output can be inaccurate and does not constitute professional financial advice.
 
-AI requests send extracted text and questions to OpenAI. Raw PDFs are processed locally by the application server. Use synthetic material for the smoke test. Token counts reflect provider usage and do not estimate charges.
+The app handles one text-based PDF at a time. Image-only scans need a text layer, and extraction may misread complex layouts. Priorities for future work are synthetic quality evaluations, hosted access and usage verification, and better support for layouts that appear in real reports.
 
-## Project documentation
+## Engineering notes
 
-- [Product and acceptance criteria](docs/PRODUCT.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Decision log](docs/DECISIONS.md)
-- [Milestones and verification](docs/PROGRESS.md)
-- [Security boundaries and Vercel WAF setup](docs/SECURITY.md)
+[Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Product criteria](docs/PRODUCT.md) · [Verification history](docs/PROGRESS.md) · [Interview walkthrough](docs/INTERVIEW.md)
+
+This is an independent portfolio implementation. Northstar Financial Services and its report are fictional. The [sample generator](scripts/generate-sample.mjs) uses synthetic data.

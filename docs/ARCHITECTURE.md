@@ -1,72 +1,78 @@
 # Architecture
 
-## Implemented document pipeline
+## System boundaries
 
-The Next.js App Router serves a React workspace styled with Material UI and Emotion. The page is a Server Component. The document workspace is a client component that owns the current tab and ephemeral processing state. A request controller prevents duplicate submissions and lets users cancel a request without restoring stale results. Cancel stops the browser from waiting for a result. Server-side work may continue until extraction finishes.
+| Boundary | Responsibility |
+| --- | --- |
+| React workspace | Upload or load the sample, hold one processed document and its AI state in tab memory, validate API responses, and show extracted text, analysis and citations. |
+| Next.js Node.js handlers | Enforce request constraints, extract PDF text, check runtime AI configuration, call OpenAI and validate evidence. |
+| OpenAI Responses API | Generate schema-constrained summaries, financial facts and independent answers from the extracted pages. |
+| Vercel | Host the UI and Node.js handlers. Deployment Protection and WAF rules are configured and tested separately in the dashboard. |
+
+| Code | Role |
+| --- | --- |
+| [`src/app/page.tsx`](../src/app/page.tsx), [document components](../src/features/documents/components) | Server-rendered shell over the client workspace. MUI and Emotion use the App Router cache provider in the root layout. |
+| [`use-document-processing.ts`](../src/features/documents/use-document-processing.ts), [`use-document-ai.ts`](../src/features/documents/use-document-ai.ts) | Browser request and result state. The document ID keys the AI session. |
+| [`src/lib/schemas`](../src/lib/schemas) | Browser-safe Zod schemas and inferred TypeScript types for requests, responses and errors. |
+| [`extract-pdf.ts`](../src/lib/server/pdf/extract-pdf.ts), [`src/lib/server/ai`](../src/lib/server/ai) | Server-only parser and provider integration. |
+
+## Request flow
 
 ```mermaid
-flowchart LR
-  Upload[Pick or drop a PDF, or load the sample] --> Validate[Validate multipart file and PDF signature]
-  Validate --> Extract[Extract text page by page]
-  Extract --> Contract[Validate document response]
-  Contract --> Browser[Store in browser memory and show Source text]
+sequenceDiagram
+  participant B as Browser workspace
+  participant P as PDF route
+  participant A as AI routes
+  participant O as OpenAI Responses
+  B->>P: POST multipart PDF
+  P->>P: Validate and extract numbered pages
+  P-->>B: ProcessedDocument
+  B->>A: GET availability
+  A-->>B: Availability and context limit or safe message
+  B->>A: POST document for analysis or document and question
+  A->>A: Validate configuration and inputs
+  A->>O: Page-labelled text and optional question
+  O-->>A: Structured result and available usage
+  A->>A: Validate shape and match quotations by page
+  A-->>B: Result with evidence or safe failure
 ```
 
-The shared Zod contracts in `src/lib/schemas/document.ts` define a page, a processed document and the discriminated API response. A processed document has a generated UUID, filename, bytes, page count, character count and contiguous 1-based pages. Blank pages retain their position. Character count is the sum of each page's JavaScript string length after whitespace normalisation, measured in UTF-16 code units. Both the server and browser validate the response.
+The synthetic PDF is fetched as a static asset and submitted through the same upload route. The PDF handler checks the multipart envelope, filename, MIME type and PDF signature. It checks the page limit before extraction, accumulates text one page at a time and destroys the parser in a `finally` block. The result retains the original 1-based positions, including blank pages. The character count sums the lengths of trimmed page strings in JavaScript UTF-16 code units.
 
-### Processing API
+## API contracts
 
-`POST /api/documents/process` runs on the Node.js runtime. Submit `multipart/form-data` with one `File` field named `file`. Maximums are 4 MiB, 20 pages and 60,000 extracted characters. The route accepts PDF MIME as well as missing or generic binary MIME when the extension and file signature also pass.
+All three route modules use the Node.js runtime. The responses below describe requests that reach the application.
 
-| HTTP status | Error codes |
+| Endpoint and source | Request | Success |
+| --- | --- | --- |
+| [`POST /api/documents/process`](../src/app/api/documents/process/route.ts) | One multipart `file` field | `{ success: true, document }`. The document has a UUID, filename, file size, page count, character count and ordered `{ pageNumber, text }` entries. |
+| [`GET /api/analyze`](../src/app/api/analyze/route.ts) | No body | HTTP 200 with `{ available: true, maxCharacters }` or `{ available: false, message }`. Checks local runtime configuration without a provider call. |
+| [`POST /api/analyze`](../src/app/api/analyze/route.ts) | JSON `{ document }` | `{ success: true, result, usage }`. Result includes a cited overview, key points, risks and financial facts. |
+| [`POST /api/ask`](../src/app/api/ask/route.ts) | JSON `{ document, question }` | Same success envelope. Result includes an `answered` or `insufficient_evidence` outcome, a nullable answer and source references. |
+
+Evidence has the exact shape `{ pageNumber, quote }`. Financial facts have a label, source-written string value, nullable unit and evidence. AI usage is nullable and contains provider input and output token counts when present. Zod checks ordered pages, count consistency, supported answer requirements, field lengths and collection bounds. AI request schemas reject unknown top-level fields. A submitted document is client-provided data. Its schema and UUID provide no proof of upload provenance.
+
+| Request control | Value |
 | --- | --- |
-| 200 | Success with `{ success: true, document }` |
-| 400 | `INVALID_REQUEST`, `INVALID_FILE` |
-| 413 | `FILE_TOO_LARGE`, `PAGE_LIMIT_EXCEEDED`, `TEXT_LIMIT_EXCEEDED` |
-| 415 | `UNSUPPORTED_FILE_TYPE` |
-| 422 | `INVALID_PDF`, `PDF_PASSWORD_PROTECTED`, `NO_EXTRACTABLE_TEXT` |
-| 500 | `PROCESSING_FAILED` |
+| PDF file and multipart body | 4 MiB file, 4 MiB plus 64 KiB body. The handler counts received bytes independently of `Content-Length`. |
+| Processed document | 20 pages, 60,000 extracted characters |
+| AI body and question | 400 KiB JSON, 1,000 characters per question |
+| AI context | 40,000 extracted characters by default, configurable up to 60,000. Over-limit context is rejected. |
 
-Failures use `{ success: false, error: { code, message } }`. Hosting infrastructure can reject an upload before the handler and return its own error format.
+## OpenAI and grounding
 
-The server-only adapter uses `pdf-parse` v2 with the documented worker entry and CanvasFactory. The route passes bytes into the parser and checks the page count before requesting text. It extracts one page at a time and rejects an over-limit document as soon as the running character count exceeds the cap. Line breaks are retained where the parser can infer them. The adapter destroys the parser in a `finally` block. The workspace displays extracted text as escaped React text.
+[`client.ts`](../src/lib/server/ai/client.ts) obtains runtime server configuration and defaults to `gpt-6-luna`. [`service.ts`](../src/lib/server/ai/service.ts) makes one stateless `responses.parse` call per operation with Zod Structured Outputs, `store: false` and provider truncation disabled. The server owns the model, instructions and output limits. Page-labelled JSON separates untrusted document text and questions from instructions. No tool calls or prior conversation are supplied. The SDK has a 30-second timeout, zero automatic retries, and output budgets of 8,000 tokens for analysis and 3,000 for Q&A. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses)
 
-## Deployment, security and privacy
+[`evidence.ts`](../src/lib/server/ai/evidence.ts) requires a nonblank, case-sensitive quotation on the cited page after collapsing whitespace. A missing or mismatched quote rejects the operation. Matching proves the passage exists in the submitted text. It provides no guarantee of interpretation, arithmetic or provenance. Unsupported questions return an explicit outcome with a null answer and empty sources.
 
-Next.js externalizes `pdf-parse` and its native `@napi-rs/canvas` dependency. Keep the platform-specific optional canvas binary on install. The current lockfile resolves pdf-parse 2.4.5 with canvas 0.1.80 and PDF.js 5.4.296 with its separately resolved optional canvas 0.1.100. The Windows production trace includes the pdf-parse worker and its native canvas binding. The lockfile includes Linux bindings for a fresh Vercel install. The production build and processing route are checked locally on Node.js 24 for Windows. Vercel deployment remains to be verified. [pdf-parse troubleshooting](https://mehmet-kozan.github.io/pdf-parse/typedoc/documents/troubleshooting.html)
+## Failure, security and data lifecycle
 
-Vercel documents a default 4.5 MB request and response limit, including multipart overhead. The 4 MiB file cap leaves room for browser-generated multipart metadata. The handler counts streamed body bytes independently of Content-Length and caps multipart input at 4 MiB plus 64 KiB before parsing it in memory. For self-hosting, apply upstream body, duration and concurrency limits as additional controls. Vercel also enforces execution time and memory limits. Fluid Compute's documented default execution limit is 300 seconds, with plan and configuration differences. Validate near-limit uploads, native worker packaging and timeout behaviour in a preview deployment before release. [Vercel Function limits](https://vercel.com/docs/functions/limitations) · [Vercel duration settings](https://vercel.com/docs/functions/configuring-functions/duration)
+PDF errors use `{ success: false, error: { code, message } }` with 400 for invalid requests, 413 for limits, 415 for unsupported input, 422 for unreadable, protected or textless PDFs, and 500 for unexpected processing failures. AI errors add `retryable` and distinguish validation, refusal, rate limiting, upstream failure, configuration and timeout. Provider text and exception details are kept out of responses. Both clients handle platform-generated 429 responses and offer manual retry where appropriate.
 
-The handler uses no upload storage and returns the source text with `Cache-Control: no-store`. It does not log document contents. The parser receives no document URL, ignores hyperlinks for extraction and disables worker fetch and JS evaluation. Document bytes and extracted text are untrusted. Some layouts, scanned files and embedded fonts yield incomplete or unusable text.
+Raw PDFs go to the extraction server. AI requests send only extracted text and any question to OpenAI. The application has no accounts, database, durable upload storage or stored provider conversation. Removing or replacing the document, refreshing or closing the tab discards browser state. The client aborts stale requests and ignores results against a previous document. Work already started on a server can finish. All application API responses use `Cache-Control: no-store`. Logs contain safe operation names and error codes. OpenAI's applicable processing and retention terms still apply. See [security and privacy](SECURITY.md).
 
-## Implemented AI pipeline
+## Deployment and operational limits
 
-The browser keeps one AI session per processed document. Changing the document unmounts the session, aborts in-flight browser requests and clears results. Tabs share the summary, facts, question and answer state. Citation buttons open the cited source page. One in-flight AI request is allowed per workspace.
+Node.js 24 is selected in the package manifest. Next.js externalizes `pdf-parse` and `@napi-rs/canvas`. The lockfile resolves pdf-parse 2.4.5 with canvas 0.1.80 and PDF.js 5.4.296 with a separately resolved optional canvas 0.1.100. Linux bindings are present in the lockfile. The Windows build trace included the worker and Windows binding. Hosted Linux packaging, cold starts and near-limit PDF processing require verification against the deployed revision.
 
-```mermaid
-flowchart LR
-  Source[Extracted pages in browser] --> Validate[Validate document and request limits]
-  Validate --> OpenAI[OpenAI Responses API]
-  OpenAI --> Match[Validate structured output and match quotations]
-  Match --> Results[Summary, facts or answer with source links]
-```
-
-| Node.js endpoint | Request and result |
-| --- | --- |
-| `GET /api/analyze` | Returns local configuration availability and context limit. Makes no provider request. |
-| `POST /api/analyze` | Accepts `{ document }` and returns the cited summary and financial facts in one response. |
-| `POST /api/ask` | Accepts `{ document, question }` and returns an answer with citations or an explicit insufficient-evidence result. |
-
-Both POST responses use shared Zod schemas and return either `{ success: true, result, usage }` or `{ success: false, error: { code, message, retryable } }`. Usage holds provider input and output token counts when available. Responses are marked `no-store`.
-
-The server validates the existing 20-page and 60,000-character document contract, 1,000-character questions and a 400 KiB JSON body cap. The configurable AI context cap defaults to 40,000 extracted characters. Requests exceeding either AI cap get HTTP 413 without sending a partial document. Each AI route declares a 60-second function duration. The SDK uses a 30-second timeout, zero automatic retries, and output caps of 8,000 tokens for analysis and 3,000 for Q&A. HTTP errors include 400 for invalid input, 422 for refusal, 429 for a provider rate limit, 500 for unexpected app errors, 502 for failed, incomplete or unverifiable provider output, 503 for unavailable deployment or provider configuration and 504 for timeouts.
-
-The server-only OpenAI SDK defaults to `gpt-6-luna` and uses `responses.parse` with Zod Structured Outputs. Each request puts page-labelled JSON and the optional question in the input, separate from the instructions. Provider truncation is disabled. Evidence matching compares a case-sensitive quote to the exact cited page after collapsing whitespace. It rejects mismatched or missing quotations. A matching quote confirms that the passage is present. Reviewers still need to verify the interpretation, figures and any calculations. [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses) · [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
-
-PDF files stay with the processing server. Live AI sends extracted page text and questions to OpenAI with `store: false`. Provider processing and applicable retention or abuse-monitoring policies still apply. The app keeps results in memory and logs only operation names and safe error codes for server diagnostics. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
-
-Production builds and Vercel runtimes block provider access by default. The server-only `ENABLE_LIVE_AI=true` opt-in is evaluated at request time. See the [protected Vercel setup](DEPLOYMENT.md). Before enabling public live AI, implement and verify server-enforced access control, abuse protection, per-caller and global usage limits, project spend controls and safe operational monitoring. Request size limits and disabled browser buttons do not provide rate limiting. See [security controls and WAF verification](SECURITY.md).
-
-## Portfolio UI
-
-The MUI workspace keeps its existing processing and AI hooks. Source navigation adds a direct page selector and an in-session return to the originating result tab. Accessible status regions announce processing and AI completion. The source reader keeps extracted text escaped and scrollable. Next.js generates the favicon and social image from shared brand colours without external asset requests or changes to the API contracts.
+Vercel documents a default 4.5 MB payload limit. The AI routes declare a 60-second function duration, while PDF processing inherits the project default. Platform body, duration and memory limits can reject requests before the application's handlers respond. The production AI opt-in is independent of access and usage controls. See the [deployment runbook](DEPLOYMENT.md) for WAF, smoke checks and rollback. [Vercel Function limits](https://vercel.com/docs/functions/limitations)

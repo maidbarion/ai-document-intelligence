@@ -1,116 +1,25 @@
 # Project progress
 
-Current milestone **04C UI/UX portfolio polish**
+Milestones 01–04D are implemented. Local verification and hosted evidence are recorded separately.
 
-| Milestone | Status |
-| --- | --- |
-| 01 Application foundation | Complete. Lint, typecheck, tests, build and production HTTP smoke passed. |
-| 02 Document processing | Complete and locally verified. Browser acceptance and Vercel preview checks outstanding. |
-| 03 Live AI integration | Implemented and verified with mocked provider transport. Optional live verification outstanding. |
-| 04A Production hardening | Implemented and locally verified. |
-| 04B Vercel deployment readiness | Code and local verification complete. Dashboard configuration and hosted verification pending. |
-| 04C UI/UX portfolio polish | Implemented and locally verified. Assistive technology and hosted checks pending. |
-| 05 Quality and polish | Planned |
-| 06 Portfolio release | Planned |
-| 07 Interview preparation | Planned |
+| Milestone | Implemented | Tested locally | Verified in production | Remaining work |
+| --- | --- | --- | --- | --- |
+| 01 Application foundation | Next.js App Router, TypeScript, MUI workspace and quality scripts | Lint, typecheck, tests, production build and HTTP smoke | Public workspace returned HTTP 200 | Hosted browser and accessibility walkthrough |
+| 02 Document processing | Upload, sample, bounded PDF extraction and source reader | Real parser tests and three-page sample through the local production HTTP route | Static sample URL returned HTTP 200 with PDF content type | Hosted upload, Linux worker and canvas loading, and near-limit PDFs |
+| 03 Live AI integration | Cited summary, financial facts and grounded Q&A | Official SDK tests with mocked transport, including refusal, limits, citation rejection and insufficient evidence | Configuration probe returned `available: true` | Hosted provider calls, answer quality and citation navigation |
+| 04A Production hardening | Bounded requests and outputs, no-store responses, security headers and retry guidance | Regression suite, local production HTTP and bundle inspection. npm audit reported zero advisories during 04A. | Public availability response returned `Cache-Control: no-store` | Hosted POST response headers, verified access and usage controls |
+| 04B Vercel readiness | Server-only AI opt-in, 60-second AI function budgets and deployment runbook | Clean Node.js 24 build without dotenv credentials, function manifest inspection, Windows PDF trace and runtime config smoke | Public Vercel URL and runtime config response | Effective hosted function limits, Linux deployment packaging, WAF, protection and rollback smoke |
+| 04C Portfolio UI polish | Responsive tabs and source reader, citation return, status and focus feedback, privacy disclosure and metadata images | UI tests and local Edge smoke across 320–1,365 px. Real sample extraction, keyboard and source navigation, and image endpoints passed. | Public HTML showed the revised title, workspace heading and sample control | Screen reader, touch and drag-and-drop, zoom, forced colours and hosted social preview |
+| 04D Portfolio documentation | README, architecture and decision records, security and deployment reconciliation, interview guide | Lint, typecheck, 49 tests across 4 files and production build passed on Node.js 24.22.3 | Public read-only checks below | Complete and record the hosted verification checklist |
 
-## Milestone 02 implementation
+## Hosted observation on 29 November 2026
 
-- PDF file picker, keyboard activation, drop zone, sample loading, cancellation, retry and replacement.
-- Stateless `POST /api/documents/process` with multipart and PDF validation, bounded in-memory extraction and structured errors.
-- Shared Zod contracts and a source panel with document metadata, extraction status and page navigation.
-- A three-page synthetic Northstar Financial Services FY2025 report covering performance, balance sheet, risk and outlook. Regenerate it with `node scripts/generate-sample.mjs`.
+The [public GitHub repository](https://github.com/maidbarion/ai-document-intelligence) lists [the Vercel demo](https://ai-document-intelligence-one.vercel.app) as its homepage. Read-only requests returned HTTP 200 for the workspace, the synthetic PDF, and `GET /api/analyze`. The public probe reported `available: true`, a 40,000-character context limit and `Cache-Control: no-store`.
 
-## Milestone 02 local verification
+The probe checks application configuration without contacting OpenAI. These requests did not establish which commit is deployed, whether anonymous POST requests are blocked, whether WAF rules are active, or whether live model access and billing work. No hosted upload, AI POST or deployment was performed for 04D.
 
-Run on Windows using Node.js 24.22.3.
+## Remaining verification
 
-| Command or check | Actual result |
-| --- | --- |
-| `npm run lint` | Passed. |
-| `npm run typecheck` | Passed. |
-| `npm run test` | Passed, 14 tests. Covers contracts, the sample and generated PDFs through the real route, request errors, document limits, blank pages and escaped source markup. |
-| `npm run build` | Passed. The processing endpoint is dynamic and the home page prerenders. |
-| Production HTTP smoke | Passed. Served the PDF, POSTed it as multipart, returned 3 pages and 1,951 characters, and returned HTTP 400 with `INVALID_REQUEST` for invalid input. |
-| Production output inspection | The Windows route trace contains the PDF worker and native canvas binary. No parser markers were found in browser chunks. |
-| Deployment verification | Outstanding. No Vercel preview or production deployment tested. |
-
-## Document processing manual acceptance checklist
-
-- [ ] Open the dev workspace on desktop and at phone width. Use Tab and Enter to activate **Upload PDF**.
-- [ ] Drop one text-based PDF and confirm drag feedback, extraction status and matching text on successive source pages. Try dropping two files and confirm the error.
-- [ ] Choose **Try sample document**. Check that it opens Source text, shows 3 pages and displays the FY2026 outlook on page 3.
-- [ ] Verify replacement, removal and cancellation during a throttled request. Confirm a cancelled upload cannot replace the next document.
-- [ ] Try a corrupt, password-protected, scanned and oversized synthetic PDF. Check the relevant error and confirm another file can be selected.
-- [ ] In a Vercel preview, verify worker startup and native canvas packaging, then test a 4 MiB file with multipart overhead and a PDF near the page and text limits.
-
-## Document processing decisions and limitations
-
-The Node.js route uses `pdf-parse` 2.4.5 and its documented native canvas and worker setup. The server checks the page count before extracting and rejects a document after the first page that takes it over the character limit. Browser cancellation discards stale results. Processing already underway on the server can continue. The browser retains results in memory until replacement, removal or refresh.
-
-PDF reading order and paragraph breaks depend on how the source was encoded. Scans need a text layer, and password entry and OCR are outside the MVP. ESLint 9 remains in use for compatibility with the Next.js lint plugin peer ranges and npm reports it as deprecated.
-
-## Milestone 03 verification
-
-| Check | Result |
-| --- | --- |
-| `npm run lint` | Passed. |
-| `npm run typecheck` | Passed with no emit. |
-| `npm run test` | Passed, 36 tests in 4 files. |
-| `npm run build` | Passed. Both AI routes are dynamic. |
-| Production HTTP smoke | Passed. Availability was false, both AI POST routes returned `503 AI_DISABLED`, and the synthetic PDF still processed successfully. |
-| Production browser bundle | No OpenAI endpoint or server prompt-schema markers found. |
-| Git ignore | `.env.local` is ignored. |
-| Live OpenAI and Vercel | Outstanding. No paid provider call or Vercel deployment was made. |
-
-Implemented summary, fact extraction and Q&A behind server-only Responses API routes. The mock transport tests cover the SDK request and parsing, input and output limits, usage, unavailable configuration, no-answer outcomes, citation rejection, refusal, incomplete output and provider errors. DOM tests exercise loading, retry, result tabs, citation navigation and stale response isolation.
-
-Run the optional synthetic [live smoke test](../README.md#optional-live-smoke-test) with a billed project to verify account access, actual model behaviour and source review. During local use, verify the AI results against the quoted passages, particularly figures and calculations.
-
-Hosted AI requires server-enforced access, rate and usage limits, spend controls and safe operational monitoring. The production gate remains enabled.
-
-## Milestone 04A production hardening
-
-Implemented streamed multipart byte enforcement, no-store error responses, strict top-level AI requests, a 1,000-character question cap, bounded server-owned model settings, production response headers and manual retry feedback for firewall 429 responses. Production and Vercel live AI remain disabled.
-
-| Check | Result |
-| --- | --- |
-| `npm ci` | Passed using the existing lockfile. npm flagged ESLint 9 as deprecated. |
-| `npm audit --json` | Zero reported advisories. |
-| `npm run lint` and `npm run typecheck` | Passed. |
-| `npm run test` | Passed, 44 tests across 4 files. OpenAI transport was mocked. |
-| `npm run build` | Passed in an isolated copy without local dotenv files. |
-| Production HTTP smoke | Verified the response headers, Emotion SSR markup, sample PDF success and invalid multipart responses, no-store on API responses, and the disabled AI gate. |
-| Browser chunk and Git checks | No provider endpoint or prompt markers in browser chunks. Git ignores `.env.local`. The limited tracked-file and history audit is recorded in [SECURITY.md](SECURITY.md). |
-
-No live credentials or OpenAI calls were used. Browser verification of production hydration and hosted WAF enforcement remains outstanding. Milestone 04B can address preview deployment, dashboard WAF configuration, provider spend controls and server-enforced protection before enabling hosted AI. [Security and WAF checklist](SECURITY.md)
-
-## Milestone 04B hosted AI opt-in
-
-Hosted AI defaults off and can be enabled at server request time with `ENABLE_LIVE_AI=true`. Ordinary local development continues to use the existing configuration. The opt-in does not provide access control or rate limiting. See [deployment setup](DEPLOYMENT.md).
-
-Lint, typecheck, 49 tests and the production build passed in an isolated copy. A local HTTP smoke test confirmed that the same build reported AI unavailable with the flag off and available with the flag on, using a synthetic key and no provider calls. The existing Vercel deployment was reported by the developer. Deploying this revision, checking access controls and WAF, and verifying live AI on Vercel remain outstanding.
-
-## Milestone 04B deployment readiness verification
-
-The AI handlers now declare a 60-second function budget so the existing 30-second SDK timeout can return a safe error. PDF extraction retains the Node.js runtime, native worker setup and the project's function duration default. No dependencies or AI workflow changed.
-
-| Check | Result |
-| --- | --- |
-| Clean `npm ci` on Node.js 24.22.3 | Passed, with zero reported vulnerabilities and the existing ESLint 9 deprecation warning. |
-| `npm run lint` and `npm run typecheck` | Passed. |
-| `npm run test` | Passed, 49 tests in 4 files. OpenAI transport mocked. |
-| `npm run build` | Passed without an OpenAI key or local dotenv file. All three API routes are dynamic. The Next.js function manifest confirms both AI route durations. |
-| Windows route trace | PDF route 31.2 MiB including worker and native canvas binary. AI routes 2.2 MiB each. These are local uncompressed trace totals. |
-| Production HTTP smoke | The synthetic PDF returned three pages. Invalid multipart returned 400. The AI availability endpoint and both POSTs returned safe results across disabled, missing and invalid configurations. The availability probe also accepted a synthetic key. Every inspected API response used no-store. |
-| Client and repository checks | No provider or PDF parser markers in browser chunks. Git tracks only the example dotenv file and ignores the local one. |
-
-The Linux bindings are present in the lockfile. No local Linux distribution was available for runtime verification. Vercel packaging and execution, browser hydration, near-limit uploads, effective function limits, WAF rules, deployment protection and hosted live AI remain to be checked in Preview. No deployment or live provider request was made. [Deployment runbook](DEPLOYMENT.md)
-
-## Milestone 04C UI/UX portfolio polish
-
-The workspace explains the document workflow, highlights the synthetic sample, clarifies upload progress and data retention, and displays a financial-advice disclosure. Summary, financial facts and answers keep their source references. The source reader supports direct page selection and a return to the originating result tab. Mobile tabs wrap to remain visible. Metadata generates the browser icon and social preview from the theme palette. Server contracts and AI prompts were preserved.
-
-- Lint, typecheck, 49 tests and the production build passed. Updated UI tests cover citation focus, return navigation, direct page selection, removal focus and disclosure text.
-- Headless Edge against the local production build verified keyboard skip and tab navigation, real synthetic PDF extraction, source page changes, remove focus, no document overflow from 320 to 1,365 px, and both metadata image endpoints. Desktop and mobile captures were visually reviewed. No hydration warning was observed during the smoke check.
-- Manual checks remain for a screen reader, physical touch and drag-and-drop, zoom and forced colours, and the social preview on the hosted URL. The browser smoke used PDF processing with hosted AI off. AI workflows were exercised with mocked transport.
+1. Verify signed-out access to the hosted POST routes and review deployment protection, WAF and provider limits in the dashboard. Keep hosted AI off on public environments until the intended controls are verified.
+2. Run the [hosted smoke checks](DEPLOYMENT.md#preview-and-production-smoke-checks), recording revision, environment and outcome. Include synthetic near-limit PDFs and an explicitly authorised live AI smoke if appropriate.
+3. Complete the accessibility checks listed above. Add a desktop cited-result screenshot when the synthetic live smoke is approved and documented. The README currently shows the existing local source-reader capture.
