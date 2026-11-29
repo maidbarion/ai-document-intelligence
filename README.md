@@ -2,7 +2,7 @@
 
 Review a financial PDF from summary to source. Upload a text-based report or try the fictional Northstar sample, read the extracted pages, and use AI to generate structured financial facts or ask questions with page-linked evidence.
 
-[Live demo](https://ai-document-intelligence-one.vercel.app) · [GitHub repository](https://github.com/maidbarion/ai-document-intelligence)
+[Live demo](https://ai-document-intelligence-one.vercel.app)
 
 ## What you can do
 
@@ -44,12 +44,12 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) and select **Try sample document**. PDF processing and the production build require no OpenAI key. To use AI locally, copy the variable names from [`.env.example`](.env.example) into your ignored `.env.local`, set the key, and restart the dev server.
 
-| Variable | Purpose |
-| --- | --- |
-| `OPENAI_API_KEY` | Server-only credential required for live AI |
-| `OPENAI_MODEL` | Optional model override. Defaults to `gpt-6-luna`. |
-| `OPENAI_MAX_CONTEXT_CHARACTERS` | Optional context cap. Defaults to `40000`, with an accepted range of `1`–`60000`. |
-| `ENABLE_LIVE_AI` | Server-only opt-in for production or Vercel. Set exactly `true` after verifying hosted access and usage controls. |
+| Variable                        | Purpose                                                                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`                | Server-only credential required for live AI                                                                       |
+| `OPENAI_MODEL`                  | Optional model override. Defaults to `gpt-6-luna`.                                                                |
+| `OPENAI_MAX_CONTEXT_CHARACTERS` | Optional context cap. Defaults to `40000`, with an accepted range of `1`–`60000`.                                 |
+| `ENABLE_LIVE_AI`                | Server-only opt-in for production or Vercel. Set exactly `true` after verifying hosted access and usage controls. |
 
 ```sh
 npm run lint
@@ -70,6 +70,6 @@ The app handles one text-based PDF at a time. Image-only scans need a text layer
 
 ## Engineering notes
 
-[Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Product criteria](docs/PRODUCT.md) · [Verification history](docs/PROGRESS.md) · [Interview walkthrough](docs/INTERVIEW.md)
+[Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Product criteria](docs/PRODUCT.md) · [Verification history](docs/PROGRESS.md)
 
 This is an independent portfolio implementation. Northstar Financial Services and its report are fictional. The [sample generator](scripts/generate-sample.mjs) uses synthetic data.
