@@ -8,7 +8,7 @@ Milestone 02 adds PDF upload and drag-and-drop, server-side validation, and page
 
 Choose a text-based PDF up to 4 MiB, 20 pages and 60,000 extracted characters, or select **Try sample document** to process the three-page synthetic Northstar Financial Services FY2025 summary through the same API.
 
-Milestone 03 adds live executive summaries, structured financial facts and document-grounded Q&A. The application checks that each quote occurs on the cited page. Review the source page when relying on a generated interpretation. A public Vercel release remains planned.
+Milestone 03 adds live executive summaries, structured financial facts and document-grounded Q&A. The application checks that each quote occurs on the cited page. Review the source page when relying on a generated interpretation. Milestone 04A hardens request limits, production response headers and AI cost controls. Hosted live AI and dashboard WAF configuration remain pending deployment work.
 
 ## Technology
 
@@ -56,3 +56,4 @@ AI requests send extracted text and questions to OpenAI. Raw PDFs are processed 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Decision log](docs/DECISIONS.md)
 - [Milestones and verification](docs/PROGRESS.md)
+- [Security boundaries and Vercel WAF setup](docs/SECURITY.md)

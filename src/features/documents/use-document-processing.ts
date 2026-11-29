@@ -61,6 +61,10 @@ export function useDocumentProcessing(onSuccess: () => void) {
       const data = documentProcessingResponseSchema.safeParse(await response.json().catch(() => null));
       if (signal.aborted) return;
       if (!data.success || response.ok !== data.data.success) {
+        if (response.status === 429) {
+          setState({ status: 'error', message: 'Too many uploads. Wait a moment and retry.', retry: source });
+          return;
+        }
         if (response.status === 413) {
           setState({ status: 'error', message: 'The upload exceeds the request limit. Choose a smaller PDF.' });
           return;

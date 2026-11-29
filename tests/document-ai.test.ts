@@ -58,7 +58,7 @@ describe('AI routes with the official SDK and mocked transport', () => {
     expect(String(url)).toContain('/v1/responses');
     const outgoing = JSON.parse(String(request?.body));
     expect(outgoing).toMatchObject({
-      model: 'gpt-6-luna', store: false, truncation: 'disabled', max_output_tokens: 4_000,
+      model: 'gpt-6-luna', store: false, truncation: 'disabled', max_output_tokens: 8_000,
       text: { format: { type: 'json_schema', strict: true, name: 'financial_analysis_v1' } },
     });
     expect(outgoing).not.toHaveProperty('tools');
@@ -80,7 +80,7 @@ describe('AI routes with the official SDK and mocked transport', () => {
     expect(questionResponseSchema.parse(await response.json())).toMatchObject({ success: true, result });
     const outgoing = JSON.parse(String(provider.mock.calls[0][1]?.body));
     expect(JSON.parse(outgoing.input).question).toBe('What was reported revenue?');
-    expect(outgoing.max_output_tokens).toBe(1_800);
+    expect(outgoing.max_output_tokens).toBe(3_000);
   });
 
   it('preserves an explicit no-answer outcome and rejects missing evidence on a factual answer', async () => {
@@ -117,9 +117,34 @@ describe('AI routes with the official SDK and mocked transport', () => {
 
   it('validates questions and document invariants before requesting OpenAI', async () => {
     await expectFailure(await ask(submit({ document, question: '   ' })), 400, 'INVALID_REQUEST');
-    await expectFailure(await ask(submit({ document, question: 'x'.repeat(501) })), 400, 'INVALID_REQUEST');
+    await expectFailure(await ask(submit({ document, question: 'x'.repeat(1_001) })), 400, 'INVALID_REQUEST');
     await expectFailure(await analyze(submit({ document: { ...document, pageCount: 21 } })), 400, 'INVALID_REQUEST');
     await expectFailure(await analyze(submit({ document: { ...document, characterCount: 5 } })), 400, 'INVALID_REQUEST');
+    expect(provider).not.toHaveBeenCalled();
+  });
+
+  it('accepts 1,000 characters and rejects request-side overrides and malformed JSON', async () => {
+    const result = { outcome: 'insufficient_evidence', answer: null, sources: [] };
+    reply(result);
+    expect((await ask(submit({ document, question: 'x'.repeat(1_000) }))).status).toBe(200);
+
+    await expectFailure(await ask(submit({ document, question: ' ' + 'x'.repeat(1_000) })), 400, 'INVALID_REQUEST');
+    await expectFailure(await analyze(submit({
+      document, model: 'client-model', instructions: 'client instructions', max_output_tokens: 100_000,
+    })), 400, 'INVALID_REQUEST');
+    await expectFailure(await ask(submit({ document, question: 'What was revenue?', apiKey: 'synthetic-override' })), 400, 'INVALID_REQUEST');
+    const invalidJson = new Request('http://localhost/api/ask', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"document":',
+    });
+    await expectFailure(await ask(invalidJson), 400, 'INVALID_REQUEST');
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps missing configuration errors private and non-cacheable', async () => {
+    vi.stubEnv('OPENAI_API_KEY', '');
+    const response = await ask(submit({ document, question: 'What was revenue?' }));
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    await expectFailure(response, 503, 'AI_NOT_CONFIGURED');
     expect(provider).not.toHaveBeenCalled();
   });
 
@@ -146,6 +171,7 @@ describe('AI routes with the official SDK and mocked transport', () => {
   it.each([
     [429, 'rate_limit_exceeded', 429, 'RATE_LIMITED'],
     [429, 'insufficient_quota', 503, 'PROVIDER_ACCOUNT'],
+    [429, 'billing_hard_limit_reached', 503, 'PROVIDER_ACCOUNT'],
     [401, 'invalid_api_key', 503, 'PROVIDER_ACCOUNT'],
     [404, 'model_not_found', 503, 'MODEL_UNAVAILABLE'],
     [504, 'timeout', 504, 'TIMEOUT'],

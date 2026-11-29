@@ -3,7 +3,7 @@ import 'server-only';
 import type { AiErrorCode } from '@/lib/schemas/ai';
 
 const errors = {
-  INVALID_REQUEST: [400, 'Send a valid processed document and, when asking a question, use 1–500 characters.', false],
+  INVALID_REQUEST: [400, 'Send a valid processed document and, when asking a question, use 1–1,000 characters.', false],
   CONTEXT_LIMIT: [413, 'This document exceeds the AI context limit. Upload a shorter PDF.', false],
   AI_DISABLED: [503, 'Live AI is disabled on this deployment. You can still inspect source text.', false],
   AI_NOT_CONFIGURED: [503, 'Live AI is unavailable. Set OPENAI_API_KEY on the local server and restart it.', false],

@@ -5,7 +5,12 @@ import { DEFAULT_AI_CONTEXT_LIMIT } from '@/lib/schemas/ai';
 import { MAX_CHARACTERS } from '@/lib/schemas/document';
 import { AiError } from './errors';
 
-export const AI_TIMEOUT_MS = 30_000;
+export const AI_LIMITS = {
+  timeoutMs: 30_000,
+  maxRetries: 0,
+  analysisOutputTokens: 8_000,
+  questionOutputTokens: 3_000,
+} as const;
 
 export function getAiConfig() {
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1' || process.env.VERCEL_ENV) throw new AiError('AI_DISABLED');
@@ -24,5 +29,5 @@ export function getAiConfig() {
 }
 
 export function createAiClient(apiKey: string) {
-  return new OpenAI({ apiKey, baseURL: 'https://api.openai.com/v1', timeout: AI_TIMEOUT_MS, maxRetries: 0, logLevel: 'off' });
+  return new OpenAI({ apiKey, baseURL: 'https://api.openai.com/v1', timeout: AI_LIMITS.timeoutMs, maxRetries: AI_LIMITS.maxRetries, logLevel: 'off' });
 }

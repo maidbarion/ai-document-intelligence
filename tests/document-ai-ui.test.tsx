@@ -113,6 +113,26 @@ describe('live AI workspace', () => {
     expect(screen.queryByText('Northstar reports on FY2025.')).toBeNull();
   });
 
+  it('offers a manual retry for a non-JSON AI rate-limit response', async () => {
+    mockNetwork(() => new Response('Too Many Requests', { status: 429 }));
+    render(<DocumentWorkspace />);
+    await loadSample();
+    await startAnalysis();
+    expect(await screen.findByText('Too many AI requests. Wait a moment and retry.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(network.mock.calls.filter(([url, options]) => url === '/api/analyze' && options?.method === 'POST')).toHaveLength(1);
+  });
+
+  it('offers a manual retry for a non-JSON upload rate-limit response', async () => {
+    network.mockImplementation(async (target) => String(target).startsWith('/samples/')
+      ? new Response('synthetic bytes') : new Response('Too Many Requests', { status: 429 }));
+    render(<DocumentWorkspace />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try sample document' }));
+    expect(await screen.findByText('Too many uploads. Wait a moment and retry.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(network.mock.calls.filter(([url]) => url === '/api/documents/process')).toHaveLength(1);
+  });
+
   it('reports disabled AI while retaining source text access', async () => {
     mockNetwork(() => { throw new Error('Unexpected AI call'); }, false);
     render(<DocumentWorkspace />);

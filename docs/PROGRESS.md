@@ -1,13 +1,14 @@
 # Project progress
 
-Current milestone **03 Live AI integration**
+Current milestone **04A Production hardening**
 
 | Milestone | Status |
 | --- | --- |
 | 01 Application foundation | Complete. Lint, typecheck, tests, build and production HTTP smoke passed. |
 | 02 Document processing | Complete and locally verified. Browser acceptance and Vercel preview checks outstanding. |
 | 03 Live AI integration | Implemented and verified with mocked provider transport. Optional live verification outstanding. |
-| 04 Deployment readiness | Planned |
+| 04A Production hardening | Implemented and locally verified. |
+| 04B Deployment | Planned. Dashboard and hosted controls are outstanding. |
 | 05 Quality and polish | Planned |
 | 06 Portfolio release | Planned |
 | 07 Interview preparation | Planned |
@@ -65,4 +66,20 @@ Implemented summary, fact extraction and Q&A behind server-only Responses API ro
 
 Run the optional synthetic [live smoke test](../README.md#optional-live-smoke-test) with a billed project to verify account access, actual model behaviour and source review. During local use, verify the AI results against the quoted passages, particularly figures and calculations.
 
-Milestone 04 should add and verify deployment controls before opening hosted AI access. This includes server-enforced access, rate and usage limits, spend controls, and safe operational monitoring. The production gate remains enabled.
+Hosted AI requires server-enforced access, rate and usage limits, spend controls and safe operational monitoring. The production gate remains enabled.
+
+## Milestone 04A production hardening
+
+Implemented streamed multipart byte enforcement, no-store error responses, strict top-level AI requests, a 1,000-character question cap, bounded server-owned model settings, production response headers and manual retry feedback for firewall 429 responses. Production and Vercel live AI remain disabled.
+
+| Check | Result |
+| --- | --- |
+| `npm ci` | Passed using the existing lockfile. npm flagged ESLint 9 as deprecated. |
+| `npm audit --json` | Zero reported advisories. |
+| `npm run lint` and `npm run typecheck` | Passed. |
+| `npm run test` | Passed, 44 tests across 4 files. OpenAI transport was mocked. |
+| `npm run build` | Passed in an isolated copy without local dotenv files. |
+| Production HTTP smoke | Verified the response headers, Emotion SSR markup, sample PDF success and invalid multipart responses, no-store on API responses, and the disabled AI gate. |
+| Browser chunk and Git checks | No provider endpoint or prompt markers in browser chunks. Git ignores `.env.local`. The limited tracked-file and history audit is recorded in [SECURITY.md](SECURITY.md). |
+
+No live credentials or OpenAI calls were used. Browser verification of production hydration and hosted WAF enforcement remains outstanding. Milestone 04B can address preview deployment, dashboard WAF configuration, provider spend controls and server-enforced protection before enabling hosted AI. [Security and WAF checklist](SECURITY.md)

@@ -24,7 +24,7 @@ AI Document Intelligence helps an analyst or reviewer understand one PDF and tra
 - Maximum document length of 20 pages
 - Maximum extracted text length of 60,000 characters
 - AI context default of 40,000 extracted characters, configurable up to the document maximum
-- Maximum question length of 500 characters
+- Maximum question length of 1,000 characters
 
 ## Out of scope
 

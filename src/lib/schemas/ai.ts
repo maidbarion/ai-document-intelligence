@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { MAX_CHARACTERS, MAX_PAGES, processedDocumentSchema } from './document';
 
-export const MAX_QUESTION_LENGTH = 500;
+export const MAX_QUESTION_LENGTH = 1_000;
 export const DEFAULT_AI_CONTEXT_LIMIT = 40_000;
 
-export const analysisRequestSchema = z.object({ document: processedDocumentSchema });
+export const analysisRequestSchema = z.strictObject({ document: processedDocumentSchema });
 export const questionRequestSchema = analysisRequestSchema.extend({
-  question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH),
+  question: z.string().max(MAX_QUESTION_LENGTH).trim().min(1),
 });
 
 export const evidenceSchema = z.object({

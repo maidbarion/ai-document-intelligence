@@ -12,3 +12,5 @@
 | Use pdf-parse v2 backed by PDF.js | Implemented locally with pdf-parse 2.4.5 | The published worker and CanvasFactory support Node.js and Next.js. Native canvas and worker assets require deployment verification. The parser preserves page boundaries, with text order and spacing dependent on the original PDF. |
 | Use GPT-6 Luna by default | Implemented, configurable | Supports Responses and Structured Outputs. The default prioritises latency and throughput. Account access and output quality require an optional local live smoke test. |
 | Generate summary and facts together | Implemented | One request sends document context once and returns one usage record. An invalid citation rejects the entire result. |
+| Use Vercel WAF for deployment rate limiting | Configuration documented and pending | Edge rules can reject traffic before it reaches handlers. Per-region IP limits reduce bursts. Hosted live AI also requires server-enforced access and usage controls. |
+| Apply a baseline production CSP | Implemented | Scope covers framing, base URLs, plugins and form targets. Script and style restrictions need browser-tested Next.js and Emotion integration. |

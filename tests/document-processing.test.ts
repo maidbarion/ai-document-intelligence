@@ -121,6 +121,32 @@ describe('document processing route with real PDFs', () => {
     await expectFailure(submit(pdfFile('this is not a PDF')), 415, 'UNSUPPORTED_FILE_TYPE');
   });
 
+  it.each([undefined, '1'])('bounds streamed multipart even with Content-Length %s', async (length) => {
+    const headers = new Headers({ 'Content-Type': 'multipart/form-data; boundary=test' });
+    if (length) headers.set('Content-Length', length);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(MAX_FILE_BYTES));
+        controller.enqueue(new Uint8Array(64 * 1024 + 1));
+        controller.close();
+      },
+    });
+    const options: RequestInit & { duplex: 'half' } = { method: 'POST', headers, body, duplex: 'half' };
+    const response = await POST(new Request(endpoint, options));
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    await expectFailure(Promise.resolve(response), 413, 'FILE_TOO_LARGE');
+  });
+
+  it('rejects a declared oversized multipart request before reading it', async () => {
+    const response = await POST(new Request(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data; boundary=test', 'Content-Length': String(MAX_FILE_BYTES + 65_537) },
+      body: 'undersized dummy body',
+    }));
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    await expectFailure(Promise.resolve(response), 413, 'FILE_TOO_LARGE');
+  });
+
   it('maps corrupt PDF data and textless pages to safe errors', async () => {
     await expectFailure(submit(pdfFile('%PDF-1.7\ntruncated structure')), 422, 'INVALID_PDF');
     await expectFailure(submit(pdfFile(new Uint8Array(buildPdf(['0 0 20 20 re f'])))), 422, 'NO_EXTRACTABLE_TEXT');

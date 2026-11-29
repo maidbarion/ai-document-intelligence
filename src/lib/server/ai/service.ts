@@ -5,7 +5,7 @@ import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { analysisSchema, questionResultSchema, usageSchema } from '@/lib/schemas/ai';
 import type { ProcessedDocument } from '@/lib/schemas/document';
-import { createAiClient, getAiConfig } from './client';
+import { AI_LIMITS, createAiClient, getAiConfig } from './client';
 import { AiError } from './errors';
 import { verifyEvidence } from './evidence';
 import { analysisPrompt, documentContext, questionPrompt } from './prompts';
@@ -16,7 +16,7 @@ function translateProviderError(error: unknown): AiError {
   if (error instanceof OpenAI.APIConnectionTimeoutError) return new AiError('TIMEOUT');
   if (error instanceof OpenAI.APIConnectionError) return new AiError('UPSTREAM_FAILURE');
   if (!(error instanceof OpenAI.APIError)) return new AiError('INTERNAL_ERROR');
-  if (error.code === 'insufficient_quota' || error.status === 401 || error.status === 402 || error.status === 403) {
+  if (['insufficient_quota', 'billing_hard_limit_reached'].includes(error.code ?? '') || error.status === 401 || error.status === 402 || error.status === 403) {
     return new AiError('PROVIDER_ACCOUNT');
   }
   if (error.status === 429) return new AiError('RATE_LIMITED');
@@ -65,7 +65,7 @@ async function generate<T extends z.ZodType>(
 
 export async function analyzeDocument(document: ProcessedDocument, signal: AbortSignal) {
   const output = await generate(document, {
-    schema: analysisSchema, name: 'financial_analysis_v1', instructions: analysisPrompt, maxTokens: 4_000, signal,
+    schema: analysisSchema, name: 'financial_analysis_v1', instructions: analysisPrompt, maxTokens: AI_LIMITS.analysisOutputTokens, signal,
   });
   const { summary, facts } = output.result;
   verifyEvidence(document.pages, [
@@ -77,7 +77,7 @@ export async function analyzeDocument(document: ProcessedDocument, signal: Abort
 
 export async function askDocument(document: ProcessedDocument, question: string, signal: AbortSignal) {
   const output = await generate(document, {
-    schema: questionResultSchema, name: 'document_answer_v1', instructions: questionPrompt, maxTokens: 1_800, signal, question,
+    schema: questionResultSchema, name: 'document_answer_v1', instructions: questionPrompt, maxTokens: AI_LIMITS.questionOutputTokens, signal, question,
   });
   verifyEvidence(document.pages, output.result.sources);
   return output;

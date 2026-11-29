@@ -77,6 +77,10 @@ export function useDocumentAi(document: ProcessedDocument | null) {
       const data = schema.safeParse(await response.json().catch(() => null));
       if (currentRequest.current !== controller) return;
       if (!data.success || data.data.success !== response.ok) {
+        if (response.status === 429) {
+          setResult({ status: 'error', message: 'Too many AI requests. Wait a moment and retry.', retryable: true });
+          return;
+        }
         throw new Error('Unexpected AI response');
       }
       if (data.data.success) {
