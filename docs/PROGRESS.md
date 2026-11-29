@@ -1,11 +1,11 @@
 # Project progress
 
-Current milestone: **01 Application foundation**
+Current milestone **02 Document processing**
 
 | Milestone | Status |
 | --- | --- |
-| 01 Application foundation | Complete. Verification results below. |
-| 02 Document processing | Planned |
+| 01 Application foundation | Complete. Lint, typecheck, tests, build and production HTTP smoke passed. |
+| 02 Document processing | Complete and locally verified. Browser acceptance and Vercel preview checks outstanding. |
 | 03 AI analysis | Planned |
 | 04 Document Q&A | Planned |
 | 05 Quality and polish | Planned |
@@ -14,30 +14,38 @@ Current milestone: **01 Application foundation**
 
 ## Implemented
 
-- Strict TypeScript Next.js App Router application with a generated npm lockfile.
-- Responsive Material UI workspace with a document sidebar, disabled PDF and sample actions, and four selectable analysis views with specific empty states.
-- Emotion App Router cache integration, a shared light theme and system fonts.
-- Repository instructions, product criteria, architectural plans and a server configuration template.
+- PDF file picker, keyboard activation, drop zone, sample loading, cancellation, retry and replacement.
+- Stateless `POST /api/documents/process` with multipart and PDF validation, bounded in-memory extraction and structured errors.
+- Shared Zod contracts and a source panel with document metadata, extraction status and page navigation.
+- A three-page synthetic Northstar Financial Services FY2025 report covering performance, balance sheet, risk and outlook. Regenerate it with `node scripts/generate-sample.mjs`.
 
-## Verification
+## Local verification
 
-Run on Windows using Node.js 24.22.3 and npm 11.19.1.
+Run on Windows using Node.js 24.22.3.
 
 | Command or check | Actual result |
 | --- | --- |
-| `npm ci` | Passed. npm flagged ESLint 9 as deprecated. |
 | `npm run lint` | Passed. |
-| `npm run typecheck` | Passed with no JavaScript emitted. |
-| `npm run test` | Passed. Two tests cover the initial tab markup and unavailable document actions. |
-| `npm run build` | Passed. Next.js prerendered the home route with no OpenAI credentials. |
-| Production HTTP smoke test | Passed. The home route returned HTTP 200 with the title, initial empty state, disabled controls and Emotion styles in the document head. The server was stopped after verification. |
+| `npm run typecheck` | Passed. |
+| `npm run test` | Passed, 14 tests. Covers contracts, the sample and generated PDFs through the real route, request errors, document limits, blank pages and escaped source markup. |
+| `npm run build` | Passed. The processing endpoint is dynamic and the home page prerenders. |
+| Production HTTP smoke | Passed. Served the PDF, POSTed it as multipart, returned 3 pages and 1,951 characters, and returned HTTP 400 with `INVALID_REQUEST` for invalid input. |
+| Production output inspection | The Windows route trace contains the PDF worker and native canvas binary. No parser markers were found in browser chunks. |
+| Deployment verification | Outstanding. No Vercel preview or production deployment tested. |
 
-## Decisions and limitations
+## Manual acceptance checklist
 
-The page remains a Server Component, with local client state for the tab selection. The scaffold's optional caching and prefetch configuration was removed, and Turbopack's root is set to the repository so it ignores unrelated parent lockfiles. ESLint 9 is used because the Next.js lint configuration includes plugins whose declared peer ranges end at ESLint 9. Revisit the version when those peer ranges support a maintained release. TypeScript 6 supplies the compiler API used by Next.js and its lint tooling. [TypeScript 7.0 release notes](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
+- [ ] Open the dev workspace on desktop and at phone width. Use Tab and Enter to activate **Upload PDF**.
+- [ ] Drop one text-based PDF and confirm drag feedback, extraction status and matching text on successive source pages. Try dropping two files and confirm the error.
+- [ ] Choose **Try sample document**. Check that it opens Source text, shows 3 pages and displays the FY2026 outlook on page 3.
+- [ ] Verify replacement, removal and cancellation during a throttled request. Confirm a cancelled upload cannot replace the next document.
+- [ ] Try a corrupt, password-protected, scanned and oversized synthetic PDF. Check the relevant error and confirm another file can be selected.
+- [ ] In a Vercel preview, verify worker startup and native canvas packaging, then test a 4 MiB file with multipart overhead and a PDF near the page and text limits.
 
-PDF selection, extraction, sample processing, AI requests, API routes and deployment are planned. Browser-level keyboard interaction and visual layout were outside the HTTP smoke check.
+## Decisions, limitations and next milestone
 
-## Blockers and next action
+The Node.js route uses `pdf-parse` 2.4.5 and its documented native canvas and worker setup. The server checks the page count before extracting and rejects a document after the first page that takes it over the character limit. Browser cancellation discards stale results. Processing already underway on the server can continue. The browser retains results in memory until replacement, removal or refresh.
 
-No outstanding foundation blockers. For Milestone 02, verify PDF.js compatibility with Node.js and Vercel before implementing the validated extraction endpoint and testing it with synthetic PDFs.
+PDF reading order and paragraph breaks depend on how the source was encoded. Scans need a text layer, and password entry and OCR are outside the MVP. ESLint 9 remains in use for compatibility with the Next.js lint plugin peer ranges and npm reports it as deprecated.
+
+No outstanding local build blockers. Milestone 03 will define a structured analysis response, implement server-only OpenAI integration and validate quotations against the extracted page text.

@@ -4,17 +4,19 @@ A portfolio workspace for reviewing PDFs with structured summaries, evidence and
 
 ## Current status
 
-Milestone 01 implements the responsive application shell, Material UI theme and four analysis views with empty states. The PDF and sample controls are disabled.
+Milestone 02 adds PDF upload and drag-and-drop, server-side validation, and page-by-page source text. The workspace shows the filename, file size, page count and extracted character count. Use **Replace PDF** or **Remove document** to change the active file.
 
-The planned MVP adds validated PDF upload and drag-and-drop, page-preserving text extraction, executive summaries, structured key information, evidence-linked Q&A and a synthetic sample on Vercel.
+Choose a text-based PDF up to 4 MiB, 20 pages and 60,000 extracted characters, or select **Try sample document** to process the three-page synthetic Northstar Financial Services FY2025 summary through the same API.
+
+Executive summaries, structured key information, evidence-linked Q&A and public Vercel deployment are planned.
 
 ## Technology
 
-Next.js App Router, React, strict TypeScript, Material UI with Emotion, Zod for planned contracts, ESLint and Vitest.
+Next.js App Router, React, strict TypeScript, Material UI with Emotion, Zod, pdf-parse, ESLint and Vitest.
 
 ## Local development
 
-Use Node.js 24 and npm. No credentials are required for the foundation.
+Use Node.js 24 and npm. No credentials are required for document processing.
 
 ```powershell
 npm ci
